@@ -28,3 +28,9 @@ Hollow Crown (khung nhân vật và nhịp đòn đánh)
 MIT License, Copyright (c) 2026 rehan-remade
 https://github.com/rehan-remade/hollow-crown
 Cùng điều khoản MIT như trên.
+
+---
+
+Eteru-ThreeJS-VFX (nhịp của chiêu Cực Hàn phỏng theo "Frost Nova", hình vẽ lại từ đầu, không chép mã)
+Apache License 2.0, SunneV
+https://github.com/SunneV/Eteru-ThreeJS-VFX
