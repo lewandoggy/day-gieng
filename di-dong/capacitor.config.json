@@ -3,6 +3,18 @@
   "appName": "Đáy Giếng",
   "webDir": "www",
   "backgroundColor": "#0b0708",
-  "ios": { "contentInset": "never", "scrollEnabled": false },
-  "android": { "allowMixedContent": false }
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "style": "DARK",
+      "insetsHandling": "css"
+    }
+  }
 }

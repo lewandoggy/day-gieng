@@ -7,7 +7,7 @@ permissions:
 jobs:
   iphone:
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 20
     defaults: { run: { working-directory: di-dong } }
     steps:
       - uses: actions/checkout@v6
@@ -28,10 +28,11 @@ jobs:
           xcrun simctl list devices available | grep -E "iPhone|iPad" | head -20
           M=$(xcrun simctl list devices available | grep -E "iPhone .*Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot "$M"; xcrun simctl bootstatus "$M" -b > /dev/null; xcrun simctl install "$M" "$A"
+          han() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           for L in 1 2; do
-            xcrun simctl launch --console-pty "$M" $ID > "$RUNNER_TEMP/anh/nhat-ky-$L.txt" 2>&1 &
-            for t in 1 2 3 4 5 6 7 8 9 10 11 12 13; do sleep 5; xcrun simctl io "$M" screenshot "$RUNNER_TEMP/anh/lan$L-$t.png" > /dev/null 2>&1; done
-            xcrun simctl terminate "$M" $ID || true; sleep 3
+            han 60 xcrun simctl launch --stdout="$RUNNER_TEMP/anh/nhat-ky-$L.txt" --stderr="$RUNNER_TEMP/anh/loi-$L.txt" "$M" $ID || true
+            for t in 1 2 3 4 5 6 7 8; do sleep 8; han 25 xcrun simctl io "$M" screenshot "$RUNNER_TEMP/anh/lan$L-$t.png" > /dev/null 2>&1 || echo "ảnh $L-$t hụt"; grep -q XONG "$RUNNER_TEMP/anh/nhat-ky-$L.txt" && [ $t -gt 4 ] && break; done
+            han 30 xcrun simctl terminate "$M" $ID || true; sleep 3
           done
           grep -h "THU" "$RUNNER_TEMP"/anh/nhat-ky-*.txt || true
           grep -q "GIU-TIEN-DO ok" "$RUNNER_TEMP/anh/nhat-ky-2.txt"; ! grep -hE "THU (LOI|.*HONG)" "$RUNNER_TEMP"/anh/nhat-ky-*.txt
@@ -40,7 +41,7 @@ jobs:
         with: { name: iphone, path: "${{ runner.temp }}/anh", retention-days: 5 }
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     defaults: { run: { working-directory: di-dong } }
     steps:
       - uses: actions/checkout@v6
@@ -60,13 +61,13 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           B="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-35;google_apis;x86_64"; "$B/sdkmanager" --install emulator platform-tools "$I" > /dev/null; echo no | "$B/avdmanager" create avd -n may -k "$I" -d pixel_7 > /dev/null
-          "$ANDROID_HOME/emulator/emulator" -avd may -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/anh/may-ao.txt" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd may -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/anh/may-ao.txt" 2>&1 &
           P="$ANDROID_HOME/platform-tools/adb"; timeout 300 "$P" wait-for-device; for i in $(seq 100); do [ "$("$P" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 10; "$P" shell settings put global window_animation_scale 0
           "$P" install -r "$RUNNER_TEMP/thu.apk"; ID=io.github.lewandoggy.daygieng
           for L in 1 2; do
-            "$P" logcat -c; "$P" shell am start -n $ID/.MainActivity > /dev/null
-            for t in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do sleep 5; "$P" exec-out screencap -p > "$RUNNER_TEMP/anh/lan$L-$t.png"; done
-            "$P" logcat -d > "$RUNNER_TEMP/anh/nhat-ky-$L.txt"; "$P" shell am force-stop $ID; sleep 2
+            "$P" logcat -c || true; "$P" logcat > "$RUNNER_TEMP/anh/nhat-ky-$L.txt" 2>&1 & N=$!; "$P" shell am start -W -n $ID/.MainActivity || true
+            for t in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 8; timeout 40 "$P" exec-out screencap -p > "$RUNNER_TEMP/anh/lan$L-$t.png" || echo "ảnh $L-$t hụt"; grep -q "THU.*XONG" "$RUNNER_TEMP/anh/nhat-ky-$L.txt" && [ $t -gt 4 ] && break; done
+            timeout 20 "$P" shell am force-stop $ID || true; sleep 2; kill $N || true
           done
           grep -h "THU " "$RUNNER_TEMP"/anh/nhat-ky-*.txt || true
           grep -q "GIU-TIEN-DO ok" "$RUNNER_TEMP/anh/nhat-ky-2.txt"; ! grep -hE "THU (LOI|.*HONG)|FATAL EXCEPTION" "$RUNNER_TEMP"/anh/nhat-ky-*.txt

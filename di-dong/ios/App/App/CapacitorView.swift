@@ -13,9 +13,6 @@ class GiengViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(KhoMay())
     }
-
-    // The fight is steered by dragging: a swipe near the bottom edge should not leave the game at once.
-    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .bottom }
 }
 
 /// The player's progress in their own iCloud, one small text under one key.

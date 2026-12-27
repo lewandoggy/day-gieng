@@ -51,4 +51,6 @@ function wire(A) {
   App.addListener("backButton", () => { if (A.ui.box) A.ui.close(); else if (A.ui.tab) A.ui.show(null); else App.minimizeApp(); });
   document.getElementById("go").addEventListener("click", () => quiet(KeepAwake.keepAwake()));
 }
+// Android hands over the size of the camera cut-out under its own names
+if (!ios) for (const [k, n] of [["--st", "top"], ["--sb", "bottom"], ["--sl", "left"], ["--sr", "right"]]) document.documentElement.style.setProperty(k, `var(--safe-area-inset-${n}, env(safe-area-inset-${n}, 0px))`);
 (async () => { await restore(); await load("game.js"); wire(window.__g); window.__thu?.(window.__g, { Preferences, LocalNotifications }); })();
