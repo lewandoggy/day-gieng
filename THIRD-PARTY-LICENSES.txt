@@ -31,11 +31,11 @@ Cùng điều khoản MIT như trên.
 
 ---
 
-Eteru-ThreeJS-VFX (chiêu Cực Hàn phỏng theo "Fault Prism", #4482)
+Eteru-ThreeJS-VFX (chiêu Cực Hàn phỏng theo "Fault Prism", #4482; nhát chém phỏng theo "Rising Cut · Dusk", #2010; chiêu Vạn Kiếm phỏng theo "Trial of Steel", #2746)
 Author: SunneV
 https://github.com/SunneV/Eteru-ThreeJS-VFX
 Apache License 2.0, nguyên văn ở dưới.
-Đã sửa: dựng lại cho hình phẳng, rút từ 6,3 giây còn 2,8 giây, vẽ bằng nét của game; phần tô khe nứt và vòng sáng dưới đất chuyển từ mã gốc.
+Đã sửa: dựng lại cho hình phẳng, rút từ 6,3 giây còn 2,8 giây, vẽ bằng nét của game; phần tô khe nứt và vòng sáng dưới đất chuyển từ mã gốc. Nhát chém rút còn dưới 0,7 giây, thêm lưỡi trăng khuyết. Vạn Kiếm rút từ 4,6 giây còn 2,75 giây, thanh kiếm và vòng ấn vẽ mới, thêm mười một thanh kiếm nhỏ.
 
 
                                  Apache License

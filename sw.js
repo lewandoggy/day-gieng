@@ -1,5 +1,5 @@
 // Keeps the whole game on the phone: opens at once, plays with no signal, takes a new version for the next start.
-const V = "day-gieng-2f5390368bcb", HERE = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-mask.png", "icon-180.png"];
+const V = "day-gieng-d3622ab3ee98", HERE = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-mask.png", "icon-180.png"];
 const FONT = "https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap&subset=vietnamese";
 addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(HERE.map((u) => new Request(u, { cache: "reload" })))).then(() => skipWaiting())); });
 addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((L) => Promise.all(L.filter((k) => k.startsWith("day-gieng-") && k !== V && k !== "day-gieng-chu").map((k) => caches.delete(k)))).then(() => clients.claim()).then(() => { fonts(); })); });
