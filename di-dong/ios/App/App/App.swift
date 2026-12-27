@@ -5,6 +5,12 @@ import Capacitor
 struct CapacitorApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
+    init() {
+        #if DEBUG
+        setvbuf(stdout, nil, _IONBF, 0) // the self-test reads this log while the app is still running
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             CapacitorView()
