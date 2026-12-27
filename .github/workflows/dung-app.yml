@@ -55,11 +55,13 @@ jobs:
           THU=1 node www.mjs && npx cap sync android && (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/thu.apk"
           rm -rf www && node www.mjs && npx cap sync android && (cd android && ./gradlew -q assembleDebug bundleRelease) && cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/anh/day-gieng.apk"; ls -la "$RUNNER_TEMP/anh" android/app/build/outputs/bundle/release
       - name: Tự thử trên Android giả lập
+        env: { ANDROID_AVD_HOME: "${{ runner.temp }}/avd" }
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           B="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-35;google_apis;x86_64"; "$B/sdkmanager" --install emulator platform-tools "$I" > /dev/null; echo no | "$B/avdmanager" create avd -n may -k "$I" -d pixel_7 > /dev/null
           "$ANDROID_HOME/emulator/emulator" -avd may -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/anh/may-ao.txt" 2>&1 &
-          P="$ANDROID_HOME/platform-tools/adb"; timeout 300 "$P" wait-for-device; for i in $(seq 100); do [ "$("$P" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 10
+          P="$ANDROID_HOME/platform-tools/adb"; timeout 300 "$P" wait-for-device; for i in $(seq 100); do [ "$("$P" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 10; "$P" shell settings put global window_animation_scale 0
           "$P" install -r "$RUNNER_TEMP/thu.apk"; ID=io.github.lewandoggy.daygieng
           for L in 1 2; do
             "$P" logcat -c; "$P" shell am start -n $ID/.MainActivity > /dev/null
