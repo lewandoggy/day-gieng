@@ -1,0 +1,6 @@
+node_modules/
+www/
+ios/App/build/
+android/.gradle/
+android/build/
+android/app/build/

@@ -1,0 +1,73 @@
+name: Dựng app
+on:
+  push:
+    branches: [ung-dung]
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults: { run: { working-directory: di-dong } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: npm ci --no-fund --no-audit
+      - name: Bản gửi cửa hàng dựng được, chưa ký
+        run: |
+          xcodebuild -version
+          node www.mjs && npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/may" CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*(App/App|deprecat)|BUILD" | sort -u | tail -40; test "${PIPESTATUS[0]}" = 0
+          A="$RUNNER_TEMP/may/Build/Products/Release-iphoneos/App.app"; du -sh "$A"; ls "$A"; plutil -p "$A/Info.plist" | grep -E "DTSDKName|DTXcode|MinimumOS|BundleIdentifier|Localizations"
+      - name: Tự thử trên iPhone giả lập
+        run: |
+          THU=1 node www.mjs && npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/gia" CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD" | tail; test "${PIPESTATUS[0]}" = 0
+          mkdir -p "$RUNNER_TEMP/anh"; A="$RUNNER_TEMP/gia/Build/Products/Debug-iphonesimulator/App.app"; ID=io.github.lewandoggy.daygieng
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -20
+          M=$(xcrun simctl list devices available | grep -E "iPhone .*Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$M"; xcrun simctl bootstatus "$M" -b > /dev/null; xcrun simctl install "$M" "$A"
+          for L in 1 2; do
+            xcrun simctl launch --console-pty "$M" $ID > "$RUNNER_TEMP/anh/nhat-ky-$L.txt" 2>&1 &
+            for t in 1 2 3 4 5 6 7 8 9 10 11 12 13; do sleep 5; xcrun simctl io "$M" screenshot "$RUNNER_TEMP/anh/lan$L-$t.png" > /dev/null 2>&1; done
+            xcrun simctl terminate "$M" $ID || true; sleep 3
+          done
+          grep -h "THU" "$RUNNER_TEMP"/anh/nhat-ky-*.txt || true
+          grep -q "GIU-TIEN-DO ok" "$RUNNER_TEMP/anh/nhat-ky-2.txt"; ! grep -hE "THU (LOI|.*HONG)" "$RUNNER_TEMP"/anh/nhat-ky-*.txt
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: iphone, path: "${{ runner.temp }}/anh", retention-days: 5 }
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: di-dong } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --no-fund --no-audit
+      - name: Dựng bản tự thử và bản cài
+        run: |
+          chmod +x android/gradlew; yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true; mkdir -p "$RUNNER_TEMP/anh"
+          THU=1 node www.mjs && npx cap sync android && (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/thu.apk"
+          rm -rf www && node www.mjs && npx cap sync android && (cd android && ./gradlew -q assembleDebug bundleRelease) && cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/anh/day-gieng.apk"; ls -la "$RUNNER_TEMP/anh" android/app/build/outputs/bundle/release
+      - name: Tự thử trên Android giả lập
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          B="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-35;google_apis;x86_64"; "$B/sdkmanager" --install emulator platform-tools "$I" > /dev/null; echo no | "$B/avdmanager" create avd -n may -k "$I" -d pixel_7 > /dev/null
+          "$ANDROID_HOME/emulator/emulator" -avd may -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/anh/may-ao.txt" 2>&1 &
+          P="$ANDROID_HOME/platform-tools/adb"; timeout 300 "$P" wait-for-device; for i in $(seq 100); do [ "$("$P" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 10
+          "$P" install -r "$RUNNER_TEMP/thu.apk"; ID=io.github.lewandoggy.daygieng
+          for L in 1 2; do
+            "$P" logcat -c; "$P" shell am start -n $ID/.MainActivity > /dev/null
+            for t in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do sleep 5; "$P" exec-out screencap -p > "$RUNNER_TEMP/anh/lan$L-$t.png"; done
+            "$P" logcat -d > "$RUNNER_TEMP/anh/nhat-ky-$L.txt"; "$P" shell am force-stop $ID; sleep 2
+          done
+          grep -h "THU " "$RUNNER_TEMP"/anh/nhat-ky-*.txt || true
+          grep -q "GIU-TIEN-DO ok" "$RUNNER_TEMP/anh/nhat-ky-2.txt"; ! grep -hE "THU (LOI|.*HONG)|FATAL EXCEPTION" "$RUNNER_TEMP"/anh/nhat-ky-*.txt
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: android, path: "${{ runner.temp }}/anh", retention-days: 5 }

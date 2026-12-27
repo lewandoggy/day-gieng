@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.lewandoggy.daygieng",
+  "appName": "Đáy Giếng",
+  "webDir": "www",
+  "backgroundColor": "#0b0708",
+  "ios": { "contentInset": "never", "scrollEnabled": false },
+  "android": { "allowMixedContent": false }
+}
